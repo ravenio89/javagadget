@@ -1,5 +1,16 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getCoupons, getCategories, getPage, getPost, getPostCategories, getPosts, getProduct, getProducts, getShippingMethods } from "./store.functions";
+import {
+  getCategories,
+  getCoupons,
+  getPage,
+  getPaymentGateways,
+  getPost,
+  getPostCategories,
+  getPosts,
+  getProduct,
+  getProducts,
+  getShippingMethods,
+} from "./store.functions";
 
 const MIN = 60_000;
 
@@ -10,6 +21,8 @@ export type ProductQuery = {
   search?: string | undefined;
   featured?: boolean | undefined;
   onSale?: boolean | undefined;
+  minPrice?: number | undefined;
+  maxPrice?: number | undefined;
   orderby?: "date" | "price" | "popularity" | "rating" | undefined;
   order?: "asc" | "desc" | undefined;
 };
@@ -33,3 +46,5 @@ export const shippingQuery = () =>
   queryOptions({ queryKey: ["shipping"], queryFn: () => getShippingMethods(), staleTime: 10 * MIN });
 export const couponsQuery = () =>
   queryOptions({ queryKey: ["coupons"], queryFn: () => getCoupons(), staleTime: 5 * MIN });
+export const paymentGatewaysQuery = () =>
+  queryOptions({ queryKey: ["payment-gateways"], queryFn: () => getPaymentGateways(), staleTime: 5 * MIN });

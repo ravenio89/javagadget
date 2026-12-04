@@ -26,7 +26,7 @@ describe("storefront-settings schema and CSS generator", () => {
     expect(defaults.general.header.navLinks.length).toBeGreaterThan(0);
     expect(defaults.general.footer.links.length).toBeGreaterThan(0);
     expect(defaults.appearance.general.colors.primary).toBe("#0d0e0c");
-    expect(defaults.appearance.productSingle.addToCartLabel).toBe("Tambah ke keranjang");
+    expect(defaults.appearance.productSingle.addToCartLabel).toBe("Add to cart");
     expect(defaults.appearance.checkout.showShippingCalculator).toBe(true);
     expect(defaults.appearance.payment.mode).toBe("woocommerce_redirect");
     expect(defaults.appearance.success.pageTitle).toBe("Pesanan Berhasil Dibuat");

@@ -1,11 +1,18 @@
-import { Link, useNavigate } from "@tanstack/react-router";
-import { Mail, MapPin, MessageCircle, Search, ShoppingBag, SlidersHorizontal, User } from "lucide-react";
-import { siteConfig } from "@/config/site.config";
+import { useState } from "react";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { ClipboardList, Mail, MapPin, MessageCircle, Search, ShoppingBag, User } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import { cartCount } from "@/lib/cart-math";
+import { useFastOrders } from "@/lib/fast-orders";
 import { useStorefrontSettings } from "@/lib/storefront-settings";
 import type { NavLinkItem } from "@/lib/storefront-settings.schema";
+import {
+  MinimalFilterIcon,
+  ProductFilterSheet,
+  type ActiveFilterValues,
+} from "@/components/store/ProductFilterSheet";
+import { OrderListsSheet } from "@/components/store/OrderListsSheet";
 
 function NavItem({ item, className }: { item: NavLinkItem; className: string }) {
   const isExternal = item.newTab || /^https?:\/\//i.test(item.href);
@@ -35,6 +42,18 @@ export function SiteHeader() {
   const settings = useStorefrontSettings();
   const header = settings.general.header;
   const count = cartCount(items);
+  const fastOrderList = useFastOrders();
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [orderListsOpen, setOrderListsOpen] = useState(false);
+
+  const currentSearch = useRouterState({
+    select: (s) => (s.location.search ?? {}) as ActiveFilterValues,
+  });
+  const hasActiveFilter = Boolean(
+    currentSearch.minPrice ||
+      currentSearch.maxPrice ||
+      (currentSearch.sort && currentSearch.sort !== "new"),
+  );
 
   function onSearchSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -111,21 +130,36 @@ export function SiteHeader() {
                   className="h-10 w-full rounded-xl bg-secondary/85 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:bg-card focus:ring-2 focus:ring-ring/20"
                 />
               </div>
-              <Link
-                to="/shop"
-                aria-label="Filter katalog produk"
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary/85 text-foreground transition-colors hover:bg-secondary"
+              <button
+                type="button"
+                onClick={() => setFilterOpen(true)}
+                aria-label="Filter dan urutkan produk"
+                className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary/85 text-foreground transition-colors hover:bg-secondary"
               >
-                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-              </Link>
+                <MinimalFilterIcon className="h-4 w-4" />
+                {hasActiveFilter && (
+                  <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+                )}
+              </button>
             </form>
           )}
 
           <div className="ml-auto flex items-center gap-2 md:ml-0">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-xs font-medium text-foreground">
-              <MapPin className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-              <span>{siteConfig.origin.city}</span>
-            </span>
+            <button
+              type="button"
+              onClick={() => setOrderListsOpen(true)}
+              aria-label="Order Lists"
+              title="Order Lists (Fast Order, Pembayaran & Support)"
+              className="relative inline-flex h-10 items-center gap-1.5 rounded-xl bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:bg-secondary"
+            >
+              <ClipboardList className="h-4 w-4 shrink-0" strokeWidth={1.7} aria-hidden="true" />
+              <span className="hidden sm:inline">Order Lists</span>
+              {fastOrderList.length > 0 && (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-accent-foreground">
+                  {fastOrderList.length}
+                </span>
+              )}
+            </button>
 
             {header.showAccountButton && (
               <Link
@@ -172,16 +206,23 @@ export function SiteHeader() {
                 className="h-11 w-full rounded-2xl bg-secondary/85 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:bg-card focus:ring-2 focus:ring-ring/20"
               />
             </div>
-            <Link
-              to="/shop"
-              aria-label="Filter produk"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-secondary/85 text-foreground"
+            <button
+              type="button"
+              onClick={() => setFilterOpen(true)}
+              aria-label="Filter dan urutkan produk"
+              className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-secondary/85 text-foreground"
             >
-              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-            </Link>
+              <MinimalFilterIcon className="h-4 w-4" />
+              {hasActiveFilter && (
+                <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+              )}
+            </button>
           </form>
         )}
       </div>
+
+      <ProductFilterSheet open={filterOpen} onOpenChange={setFilterOpen} initialValues={currentSearch} />
+      <OrderListsSheet open={orderListsOpen} onOpenChange={setOrderListsOpen} />
     </header>
   );
 }

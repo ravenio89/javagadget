@@ -7,6 +7,7 @@ import { MapPin, PackageCheck, RefreshCw, Trash2, Truck } from "lucide-react";
 import { siteConfig } from "@/config/site.config";
 import { cart, useCart } from "@/lib/cart";
 import { cartCount, cartSubtotal, cartTotal } from "@/lib/cart-math";
+import { fastOrders } from "@/lib/fast-orders";
 import { formatPrice } from "@/lib/format";
 import { shippingQuery } from "@/lib/queries";
 import { createOrder, getBiteshipRates } from "@/lib/store.functions";
@@ -174,6 +175,23 @@ function CartPage() {
       } catch {
         // Ignore storage quota errors
       }
+
+      // Save into local Fast Order History (up to 10 active guest orders)
+      fastOrders.add({
+        number: res.number,
+        email: g("email"),
+        status: "pending",
+        total,
+        date: new Date().toISOString(),
+        paymentUrl: res.paymentUrl,
+        shippingTitle: method?.title,
+        customerName: snapshot.customerName,
+        items: items.map((i) => ({
+          name: i.name,
+          quantity: i.quantity,
+          total: i.price * i.quantity,
+        })),
+      });
 
       cart.clear();
       if (paymentMode === "custom_payment_page") {

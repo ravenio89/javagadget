@@ -273,7 +273,7 @@ export function AppearanceGeneralPanel({
                 textTransform: gen.buttons.uppercase ? "uppercase" : "none",
               }}
             >
-              Tambah ke keranjang
+              Add to cart
             </span>
             <span
               className="inline-flex items-center px-5 py-2.5 text-xs font-bold"

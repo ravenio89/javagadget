@@ -16,7 +16,17 @@ import {
   mapStoreApiVariation,
   mapVariation,
 } from "./store.server";
-import type { Category, Coupon, Paged, Post, PostCategory, Product, ShippingMethod, Variation } from "./types";
+import type {
+  Category,
+  Coupon,
+  Paged,
+  PaymentGatewayInfo,
+  Post,
+  PostCategory,
+  Product,
+  ShippingMethod,
+  Variation,
+} from "./types";
 
 const MIN = 60_000;
 
@@ -30,6 +40,8 @@ export const getProducts = createServerFn({ method: "GET" })
         search: z.string().max(100).optional(),
         featured: z.boolean().optional(),
         onSale: z.boolean().optional(),
+        minPrice: z.number().min(0).optional(),
+        maxPrice: z.number().min(0).optional(),
         orderby: z.enum(["date", "price", "popularity", "rating"]).optional(),
         order: z.enum(["asc", "desc"]).optional(),
       })
@@ -48,6 +60,8 @@ export const getProducts = createServerFn({ method: "GET" })
             search: data.search,
             featured: data.featured ? "true" : undefined,
             on_sale: data.onSale ? "true" : undefined,
+            min_price: data.minPrice,
+            max_price: data.maxPrice,
             orderby: data.orderby,
             order: data.order,
           },
@@ -63,6 +77,8 @@ export const getProducts = createServerFn({ method: "GET" })
           search: data.search,
           featured: data.featured ? "true" : undefined,
           on_sale: data.onSale ? "true" : undefined,
+          min_price: data.minPrice,
+          max_price: data.maxPrice,
           orderby: data.orderby,
           order: data.order,
         },
@@ -380,3 +396,134 @@ export const getCoupons = createServerFn({ method: "GET" }).handler(async (): Pr
     return (r.data as any[]).filter((c) => isCouponActive(c)).map(mapCoupon);
   });
 });
+
+export const getPaymentGateways = createServerFn({ method: "GET" }).handler(
+  async (): Promise<PaymentGatewayInfo[]> => {
+    if (!hasWooCredentials()) return [];
+    return cached("payment-gateways", 5 * MIN, async () => {
+      const r = await gatewayFetch("woocommerce", "/payment_gateways").catch(() => ({ data: [] }));
+      return ((r.data as any[]) ?? [])
+        .filter((g) => g.enabled === true)
+        .map((g) => ({
+          id: String(g.id ?? ""),
+          title: String(g.title || g.method_title || g.id || ""),
+          description: String(g.description || g.method_description || "")
+            .replace(/<[^>]*>/g, " ")
+            .replace(/\s+/g, " ")
+            .trim(),
+        }));
+    });
+  },
+);
+
+export const syncFastOrders = createServerFn({ method: "POST" })
+  .inputValidator((d) =>
+    z
+      .object({
+        orders: z
+          .array(
+            z.object({
+              orderNumber: z.string().trim().regex(/^\d{1,12}$/),
+              email: z.string().trim().email().max(200),
+            }),
+          )
+          .max(10),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data }) => {
+    if (!hasWooCredentials() || data.orders.length === 0) {
+      return { updates: [] as ReturnType<typeof mapOrder>[] };
+    }
+    const results = await Promise.all(
+      data.orders.map(async (item) => {
+        const res = await gatewayFetch("woocommerce", `/orders/${item.orderNumber}`).catch(() => null);
+        if (!res?.data) return null;
+        const billingEmail = String(res.data.billing?.email ?? "").toLowerCase();
+        if (billingEmail !== item.email.toLowerCase()) return null;
+        return mapOrder(res.data);
+      }),
+    );
+    return {
+      updates: results.filter((o): o is ReturnType<typeof mapOrder> => o !== null),
+    };
+  });
+
+export const submitSupportRequest = createServerFn({ method: "POST" })
+  .inputValidator((d) =>
+    z
+      .object({
+        type: z.enum(["contact", "refund"]),
+        name: z.string().trim().min(2).max(100),
+        email: z.string().trim().email().max(200),
+        orderNumber: z
+          .string()
+          .trim()
+          .max(20)
+          .optional()
+          .transform((v) => (v ? v.replace(/^#/, "") : undefined)),
+        subject: z.string().trim().min(2).max(140),
+        message: z.string().trim().min(5).max(1500),
+        bankName: z.string().trim().max(80).optional(),
+        accountNumber: z.string().trim().max(60).optional(),
+        accountHolder: z.string().trim().max(100).optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data }) => {
+    const prefix = data.type === "refund" ? "RFD" : "TKT";
+    const ticketId = `${prefix}-${Date.now().toString(36).toUpperCase()}`;
+    let syncedToOrder = false;
+
+    // If orderNumber matches billing email in WooCommerce, post directly as an order note for admin visibility.
+    if (data.orderNumber && /^\d{1,12}$/.test(data.orderNumber) && hasWooCredentials()) {
+      const orderRes = await gatewayFetch("woocommerce", `/orders/${data.orderNumber}`).catch(() => null);
+      const billingEmail = String(orderRes?.data?.billing?.email ?? "").toLowerCase();
+      if (orderRes?.data && billingEmail === data.email.toLowerCase()) {
+        const noteLines = [
+          `[${data.type === "refund" ? "PENGAJUAN REFUND" : "SUPPORT PEMBAYARAN"} ${ticketId}]`,
+          `Nama: ${data.name} (${data.email})`,
+          `Subjek: ${data.subject}`,
+          `Pesan: ${data.message}`,
+          ...(data.type === "refund" && (data.bankName || data.accountNumber)
+            ? [
+                `Rekening Refund: ${data.bankName ?? "-"} / ${data.accountNumber ?? "-"} a.n. ${data.accountHolder ?? "-"}`,
+              ]
+            : []),
+        ];
+        const posted = await gatewayFetch("woocommerce", `/orders/${data.orderNumber}/notes`, {
+          method: "POST",
+          body: { note: noteLines.join("\n"), customer_note: false },
+        }).catch(() => null);
+        if (posted) syncedToOrder = true;
+      }
+    }
+
+    // Persist backup support ticket locally on disk (ignored by Git under data/)
+    try {
+      const { mkdir, readFile, rename, writeFile } = await import("node:fs/promises");
+      const { dirname, resolve } = await import("node:path");
+      const filePath = resolve(process.cwd(), "data", "support-tickets.json");
+      await mkdir(dirname(filePath), { recursive: true });
+      let list: unknown[] = [];
+      try {
+        const existing = JSON.parse(await readFile(filePath, "utf8"));
+        if (Array.isArray(existing)) list = existing;
+      } catch {
+        // First ticket
+      }
+      list.unshift({
+        ticketId,
+        createdAt: new Date().toISOString(),
+        syncedToOrder,
+        ...data,
+      });
+      const tmp = `${filePath}.${Date.now()}.tmp`;
+      await writeFile(tmp, JSON.stringify(list.slice(0, 500), null, 2), "utf8");
+      await rename(tmp, filePath);
+    } catch (err) {
+      console.error("[support] failed writing support-tickets.json:", err);
+    }
+
+    return { ok: true as const, ticketId, syncedToOrder };
+  });

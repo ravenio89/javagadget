@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Heart, MessageCircle } from "lucide-react";
+import { Heart } from "lucide-react";
 import { toast } from "sonner";
 import { siteConfig } from "@/config/site.config";
 import { productQuery } from "@/lib/queries";
@@ -11,6 +11,24 @@ import { useWishlist, wishlist } from "@/lib/wishlist";
 import { useStorefrontSettings } from "@/lib/storefront-settings";
 import { Price } from "@/components/store/ProductCard";
 import { StatusBlock } from "@/components/store/PostCard";
+
+function WhatsAppIcon({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21" />
+      <path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1" />
+    </svg>
+  );
+}
 
 export const Route = createFileRoute("/product/$slug")({
   loader: ({ context: { queryClient }, params }) => queryClient.ensureQueryData(productQuery(params.slug)),
@@ -66,7 +84,7 @@ function ProductPage() {
   } = useSuspenseQuery(productQuery(slug));
   const settings = useStorefrontSettings();
   const ps = settings.appearance.productSingle;
-  const whatsapp = settings.general.footer.whatsapp || siteConfig.whatsapp;
+  const whatsapp = (settings.general.footer.whatsapp || siteConfig.whatsapp || "").replace(/\D/g, "");
   const wish = useWishlist();
   const liked = wish.some((w) => w.id === product.id);
 
@@ -103,10 +121,31 @@ function ProductPage() {
     });
   }
 
+  function openWhatsAppInquiry() {
+    const origin =
+      typeof window !== "undefined" && window.location?.origin
+        ? window.location.origin
+        : siteConfig.siteUrl;
+    const productUrl = `${origin}/product/${product.slug}`;
+    const storeName = settings.general.header.logoText || siteConfig.name;
+    const lines = [
+      `Halo ${storeName}, saya ingin menanyakan ketersediaan produk berikut:`,
+      "",
+      `Judul: ${product.name}`,
+      `URL Produk: ${productUrl}`,
+      ...(images[0] ? [`Gambar: ${images[0]}`] : []),
+    ];
+    const encoded = encodeURIComponent(lines.join("\n"));
+    const waUrl = whatsapp
+      ? `https://wa.me/${whatsapp}?text=${encoded}`
+      : `https://api.whatsapp.com/send?text=${encoded}`;
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+  }
+
   const isSideGallery = ps.galleryLayout === "side" && images.length > 1;
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-10 px-4 py-10 md:grid-cols-2">
+    <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 md:grid-cols-2 md:gap-10 md:py-10">
       <div className={isSideGallery ? "flex flex-col-reverse gap-3 md:flex-row" : ""}>
         {images.length > 1 && isSideGallery && (
           <div className="flex gap-2 overflow-x-auto md:flex-col md:overflow-y-auto">
@@ -120,7 +159,7 @@ function ProductPage() {
                   i === imgIdx ? "border-foreground" : "border-border"
                 }`}
               >
-                <img src={src} alt="" width={64} height={64} loading="lazy" className="h-full w-full object-contain p-1" />
+                <img src={src} alt="" width={64} height={64} loading="lazy" className="h-full w-full object-cover" />
               </button>
             ))}
           </div>
@@ -134,7 +173,7 @@ function ProductPage() {
                 alt={product.name}
                 width={800}
                 height={800}
-                className="h-full w-full object-contain p-6"
+                className="h-full w-full object-contain p-4 sm:p-6"
                 fetchPriority="high"
               />
             )}
@@ -151,7 +190,7 @@ function ProductPage() {
                     i === imgIdx ? "border-foreground" : "border-border"
                   }`}
                 >
-                  <img src={src} alt="" width={64} height={64} loading="lazy" className="h-full w-full object-contain p-1" />
+                  <img src={src} alt="" width={64} height={64} loading="lazy" className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>
@@ -159,7 +198,7 @@ function ProductPage() {
         </div>
       </div>
 
-      <div>
+      <div className="px-3 sm:px-5 md:px-2">
         {ps.showCategories && (
           <div className="flex flex-wrap gap-2 text-xs">
             {product.categories.map((c) => (
@@ -205,7 +244,7 @@ function ProductPage() {
           </div>
         ))}
 
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-8 flex flex-wrap items-center gap-2.5 sm:gap-3">
           <div className="flex h-12 items-center rounded-full border border-border bg-card">
             <button
               type="button"
@@ -229,7 +268,7 @@ function ProductPage() {
             type="button"
             disabled={!canBuy}
             onClick={add}
-            className="btn-store flex-1 bg-primary px-6 text-sm font-bold text-primary-foreground transition-opacity disabled:opacity-40"
+            className="btn-store flex-1 bg-primary px-6 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             {!inStock ? ps.outOfStockLabel : needsVariant && !variation ? "Pilih varian" : ps.addToCartLabel}
           </button>
@@ -247,24 +286,23 @@ function ProductPage() {
                   image: images[0] ?? null,
                 })
               }
-              className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card hover:border-foreground"
+              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-card hover:border-foreground"
             >
               <Heart className={`h-5 w-5 ${liked ? "fill-sale text-sale" : "text-foreground"}`} aria-hidden="true" />
             </button>
           )}
+          {ps.showWhatsAppOrderButton && (
+            <button
+              type="button"
+              onClick={openWhatsAppInquiry}
+              aria-label={ps.whatsAppButtonLabel || `Tanya ketersediaan ${product.name} via WhatsApp`}
+              title={ps.whatsAppButtonLabel || "Tanya ketersediaan via WhatsApp"}
+              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-opacity hover:opacity-90"
+            >
+              <WhatsAppIcon className="h-5 w-5" />
+            </button>
+          )}
         </div>
-
-        {ps.showWhatsAppOrderButton && whatsapp && (
-          <a
-            href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Halo ${settings.general.header.logoText}, saya tertarik dengan produk: ${product.name}`)}`}
-            target="_blank"
-            rel="noreferrer"
-            className="btn-store mt-3 inline-flex w-full items-center justify-center gap-2 border border-border bg-card px-5 text-sm font-semibold text-foreground hover:bg-secondary"
-          >
-            <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            {ps.whatsAppButtonLabel}
-          </a>
-        )}
 
         {ps.showShortDescription && product.shortDescription && (
           <div

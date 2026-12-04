@@ -166,7 +166,7 @@ export function ProductCard({ product, priority }: { product: Product; priority?
               onClick={onWhatsAppClick}
               aria-label={`Tanya ketersediaan ${product.name} via WhatsApp`}
               title="Tanya ketersediaan via WhatsApp"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-success transition-colors hover:bg-success hover:text-white"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-white transition-opacity hover:opacity-90"
             >
               <WhatsAppIcon className="h-4 w-4" />
             </button>
@@ -175,11 +175,7 @@ export function ProductCard({ product, priority }: { product: Product; priority?
               disabled={!product.inStock}
               onClick={onQuickCartClick}
               aria-label={canQuickAdd ? `Tambah ${product.name} ke keranjang` : `Pilih varian ${product.name}`}
-              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors disabled:opacity-40 ${
-                inCart
-                  ? "bg-accent text-accent-foreground"
-                  : "bg-secondary text-foreground hover:bg-accent hover:text-accent-foreground"
-              }`}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-accent transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               {inCart ? (
                 <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />

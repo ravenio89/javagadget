@@ -62,3 +62,9 @@ export type Coupon = {
   minSpend: number;
   freeShipping: boolean;
 };
+
+export type PaymentGatewayInfo = {
+  id: string;
+  title: string;
+  description: string;
+};
