@@ -5,6 +5,7 @@ import { Heart, Home, LayoutGrid, Minus, Plus, ShoppingBag, Trash2, User, Packag
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { AuthForms } from "@/components/store/AuthForms";
+import { CategoryLineIcon } from "@/components/store/CategoryShowcase";
 import { categoriesQuery, couponsQuery } from "@/lib/queries";
 import { cart, useCart } from "@/lib/cart";
 import { cartCount, cartSubtotal } from "@/lib/cart-math";
@@ -23,35 +24,75 @@ export function MobileNav() {
   const close = () => setOpen(null);
   const count = cartCount(items);
 
-  const btn = "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-3";
-  const tone = (on: boolean) => (on ? "text-foreground" : "text-muted-foreground");
+  const pillBase =
+    "relative flex h-11 items-center justify-center gap-1.5 rounded-full transition-all duration-200";
+  const pillStyle = (on: boolean) =>
+    on
+      ? "bg-accent px-4 font-semibold text-accent-foreground"
+      : "w-11 text-primary-foreground/75 hover:text-primary-foreground";
 
   return (
     <>
       <nav
         aria-label="Navigasi bawah"
-        className="fixed inset-x-3 bottom-3 z-50 flex rounded-2xl border border-border bg-background/95 shadow-card backdrop-blur md:hidden"
+        className="fixed inset-x-4 bottom-3 z-50 mx-auto flex max-w-md items-center justify-between rounded-full bg-primary p-1.5 shadow-card md:hidden"
         style={{ marginBottom: "env(safe-area-inset-bottom)" }}
       >
-        <Link to="/" aria-label="Home" className={`${btn} ${tone(path === "/" && !open)}`}>
-          <Home className="h-5 w-5" />
+        <Link
+          to="/"
+          aria-label="Home"
+          onClick={close}
+          className={`${pillBase} ${pillStyle(path === "/" && !open)}`}
+        >
+          <Home className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          {path === "/" && !open && <span className="text-xs font-bold">Home</span>}
         </Link>
-        <button className={`${btn} ${tone(open === "categories")}`} aria-label="Kategori" onClick={() => setOpen("categories")}>
-          <LayoutGrid className="h-5 w-5" />
+        <button
+          type="button"
+          className={`${pillBase} ${pillStyle(open === "categories")}`}
+          aria-label="Kategori"
+          onClick={() => setOpen("categories")}
+        >
+          <LayoutGrid className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          {open === "categories" && <span className="text-xs font-bold">Kategori</span>}
         </button>
-        <button className={`${btn} ${tone(open === "voucher")}`} aria-label="Voucher" onClick={() => setOpen("voucher")}>
-          <TicketPercent className="h-5 w-5" />
+        <button
+          type="button"
+          className={`${pillBase} ${pillStyle(open === "cart")}`}
+          aria-label="Keranjang"
+          onClick={() => setOpen("cart")}
+        >
+          <ShoppingBag className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          {open === "cart" && <span className="text-xs font-bold">Cart</span>}
+          {count > 0 && open !== "cart" && <Dot n={count} />}
         </button>
-        <button className={`${btn} ${tone(open === "wishlist")}`} aria-label="Wishlist" onClick={() => setOpen("wishlist")}>
-          <Heart className="h-5 w-5" />
-          {wish.length > 0 && <Dot n={wish.length} />}
+        <button
+          type="button"
+          className={`${pillBase} ${pillStyle(open === "wishlist")}`}
+          aria-label="Wishlist"
+          onClick={() => setOpen("wishlist")}
+        >
+          <Heart className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          {open === "wishlist" && <span className="text-xs font-bold">Favorit</span>}
+          {wish.length > 0 && open !== "wishlist" && <Dot n={wish.length} />}
         </button>
-        <button className={`${btn} ${tone(open === "cart")}`} aria-label="Keranjang" onClick={() => setOpen("cart")}>
-          <ShoppingBag className="h-5 w-5" />
-          {count > 0 && <Dot n={count} />}
+        <button
+          type="button"
+          className={`${pillBase} ${pillStyle(open === "voucher")}`}
+          aria-label="Voucher"
+          onClick={() => setOpen("voucher")}
+        >
+          <TicketPercent className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          {open === "voucher" && <span className="text-xs font-bold">Promo</span>}
         </button>
-        <button className={`${btn} ${tone(open === "account")}`} aria-label="Akun" onClick={() => setOpen("account")}>
-          <User className="h-5 w-5" />
+        <button
+          type="button"
+          className={`${pillBase} ${pillStyle(open === "account")}`}
+          aria-label="Akun"
+          onClick={() => setOpen("account")}
+        >
+          <User className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          {open === "account" && <span className="text-xs font-bold">Akun</span>}
         </button>
       </nav>
 
@@ -150,7 +191,13 @@ function CategoryList({ onPick }: { onPick: () => void }) {
       {(data ?? []).map((c) => (
         <li key={c.id}>
           <Link to="/shop" search={{ category: c.id }} onClick={onPick} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-secondary">
-            {c.image ? <img src={c.image} alt="" className="h-8 w-8 shrink-0 rounded-md bg-secondary object-contain" loading="lazy" /> : <span className="h-8 w-8 shrink-0 rounded-md bg-secondary" />}
+            {c.image ? (
+              <img src={c.image} alt="" className="h-8 w-8 shrink-0 rounded-md bg-secondary object-contain" loading="lazy" />
+            ) : (
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-secondary/60 text-foreground">
+                <CategoryLineIcon name={c.name} slug={c.slug} className="h-4 w-4" />
+              </span>
+            )}
             <span className="min-w-0 flex-1 truncate">{c.name}</span>
             <span className="shrink-0 text-xs text-muted-foreground">{c.count}</span>
           </Link>

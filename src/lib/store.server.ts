@@ -95,8 +95,25 @@ export function mapStoreApiVariation(v: any, fallbackAttrs: { name: string; valu
   };
 }
 
+function decodeBasicEntities(text: string): string {
+  return text
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/&#8211;/g, "-")
+    .replace(/&#8217;/g, "'");
+}
+
 export function mapCategory(c: any): Category {
-  return { id: c.id, name: c.name.replace(/^[:\s]+/, ""), slug: c.slug, count: c.count, image: c.image?.src ?? null };
+  return {
+    id: c.id,
+    name: decodeBasicEntities(String(c.name ?? "")).replace(/^[:\s]+/, ""),
+    slug: c.slug,
+    count: c.count,
+    image: c.image?.src ?? null,
+  };
 }
 
 export function mapPost(p: any): Post {

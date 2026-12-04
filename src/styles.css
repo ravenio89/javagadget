@@ -4,20 +4,6 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * Design system definition.
- *
- * The @theme inline block maps CSS custom properties to Tailwind utility
- * classes (e.g. --color-primary -> bg-primary, text-primary).
- *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
- *
- * To add a new semantic color:
- * 1. Add the variable to :root (light value) and .dark (dark value)
- * 2. Register it in @theme inline as --color-<name>: var(--<name>)
- */
-
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -66,50 +52,58 @@
 }
 
 :root {
-  --radius: 0.75rem;
-  --background: oklch(0.985 0.004 95);
-  --foreground: oklch(0.18 0.02 260);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.02 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.02 260);
-  --primary: oklch(0.2 0.03 260);
-  --primary-foreground: oklch(0.98 0.01 110);
-  --secondary: oklch(0.95 0.008 95);
-  --secondary-foreground: oklch(0.2 0.03 260);
-  --muted: oklch(0.95 0.008 95);
-  --muted-foreground: oklch(0.5 0.02 260);
-  --accent: oklch(0.88 0.2 125);
-  --accent-foreground: oklch(0.2 0.03 260);
-  --destructive: oklch(0.58 0.22 27);
-  --destructive-foreground: oklch(0.98 0 0);
-  --sale: oklch(0.62 0.21 30);
-  --success: oklch(0.6 0.15 150);
-  --border: oklch(0.9 0.008 95);
-  --input: oklch(0.9 0.008 95);
-  --ring: oklch(0.2 0.03 260);
+  --radius: 1rem;
+  --background: #f1f2ee;
+  --foreground: #0d0e0c;
+  --card: #f9faf8;
+  --card-foreground: #0d0e0c;
+  --popover: #ffffff;
+  --popover-foreground: #0d0e0c;
+  --primary: #0d0e0c;
+  --primary-foreground: #f9faf8;
+  --secondary: #e5e7e1;
+  --secondary-foreground: #0d0e0c;
+  --muted: #e5e7e1;
+  --muted-foreground: #60645c;
+  --accent: #c5e58b;
+  --accent-foreground: #0d0e0c;
+  --destructive: #d94832;
+  --destructive-foreground: #ffffff;
+  --sale: #d95338;
+  --success: #2f7d4b;
+  --border: #dfe2da;
+  --input: #dfe2da;
+  --ring: #0d0e0c;
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
-  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --sidebar: #f9faf8;
+  --sidebar-foreground: #0d0e0c;
+  --sidebar-primary: #0d0e0c;
+  --sidebar-primary-foreground: #f9faf8;
+  --sidebar-accent: #c5e58b;
+  --sidebar-accent-foreground: #0d0e0c;
+  --sidebar-border: #dfe2da;
+  --sidebar-ring: #0d0e0c;
+  --font-display: "Plus Jakarta Sans", "Sora", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Manrope", ui-sans-serif, system-ui, sans-serif;
-  --gradient-hero: radial-gradient(120% 120% at 100% 0%, oklch(0.88 0.2 125 / 0.35), transparent 50%), linear-gradient(160deg, oklch(0.2 0.03 260), oklch(0.14 0.03 260));
-  --shadow-card: 0 1px 2px oklch(0.2 0.03 260 / 0.04), 0 8px 24px -12px oklch(0.2 0.03 260 / 0.18);
+  --btn-radius: 9999px;
+  --btn-height: 2.875rem;
+  --btn-transform: none;
+  --base-font-size: 16px;
+  --gradient-hero: linear-gradient(135deg, #d3ee9f 0%, #c1e383 52%, #b2d86f 100%);
+  --shadow-card: 0 1px 2px rgba(13, 14, 12, 0.04), 0 8px 20px -14px rgba(13, 14, 12, 0.14);
 }
 
 @layer base {
   * {
     border-color: var(--color-border);
+  }
+
+  html {
+    font-size: var(--base-font-size);
   }
 
   body {
@@ -118,10 +112,47 @@
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
   }
+
   h1, h2, h3, h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility btn-store {
+  border-radius: var(--btn-radius);
+  min-height: var(--btn-height);
+  text-transform: var(--btn-transform);
 }
 
 @utility bg-hero {

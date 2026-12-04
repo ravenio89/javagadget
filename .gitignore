@@ -21,6 +21,9 @@ dist-ssr
 .env.*
 !.env.example
 
+# Runtime storefront settings data
+data/
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars

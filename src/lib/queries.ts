@@ -9,7 +9,8 @@ export type ProductQuery = {
   category?: number | undefined;
   search?: string | undefined;
   featured?: boolean | undefined;
-  orderby?: "date" | "price" | "popularity" | undefined;
+  onSale?: boolean | undefined;
+  orderby?: "date" | "price" | "popularity" | "rating" | undefined;
   order?: "asc" | "desc" | undefined;
 };
 

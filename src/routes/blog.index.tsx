@@ -58,8 +58,8 @@ function Blog() {
         <input
           name="q"
           defaultValue={search.q}
-          placeholder="Cari artikel…"
-          className="h-11 w-full rounded-full border border-input bg-card pl-11 pr-5 text-sm outline-none focus:border-foreground"
+          placeholder="Cari artikel..."
+          className="h-11 w-full rounded-2xl border border-transparent bg-secondary/85 pl-11 pr-5 text-sm outline-none transition-colors focus:border-border focus:bg-card"
         />
       </form>
 
@@ -67,7 +67,7 @@ function Blog() {
         <Link
           to="/blog"
           search={(p) => ({ ...p, category: undefined, page: undefined })}
-          className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium ${!search.category ? "bg-primary text-primary-foreground" : "border border-border bg-card"}`}
+          className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold sm:text-sm ${!search.category ? "bg-accent text-accent-foreground" : "bg-card text-foreground hover:bg-secondary"}`}
         >
           Semua
         </Link>
@@ -76,7 +76,7 @@ function Blog() {
             key={c.id}
             to="/blog"
             search={(p) => ({ ...p, category: c.id, page: undefined })}
-            className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium ${search.category === c.id ? "bg-primary text-primary-foreground" : "border border-border bg-card"}`}
+            className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold sm:text-sm ${search.category === c.id ? "bg-accent text-accent-foreground" : "bg-card text-foreground hover:bg-secondary"}`}
           >
             {c.name}
           </Link>

@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { siteConfig } from "@/config/site.config";
 import { categoriesQuery, productsQuery } from "@/lib/queries";
+import { CategoryLineIcon } from "@/components/store/CategoryShowcase";
 import { ProductGrid } from "@/components/store/ProductCard";
 import { StatusBlock } from "@/components/store/PostCard";
 
@@ -64,12 +65,12 @@ function Shop() {
             navigate({ search: (p) => ({ ...p, q: q || undefined, page: undefined }) });
           }}
         >
-          <input name="q" defaultValue={search.q} placeholder="Cari produk…" className="h-11 w-full rounded-full border border-input bg-card px-5 text-sm outline-none focus:border-foreground" />
+          <input name="q" defaultValue={search.q} placeholder="Cari produk..." className="h-11 w-full rounded-2xl border border-transparent bg-secondary/85 px-5 text-sm outline-none transition-colors focus:border-border focus:bg-card" />
         </form>
         <select
           value={search.sort ?? "new"}
           onChange={(e) => navigate({ search: (p) => ({ ...p, sort: e.target.value as never, page: undefined }) })}
-          className="h-11 rounded-full border border-input bg-card px-4 text-sm"
+          className="h-11 rounded-2xl border border-border/70 bg-card px-4 text-sm font-medium"
           aria-label="Urutkan"
         >
           <option value="new">Terbaru</option>
@@ -80,11 +81,17 @@ function Shop() {
       </div>
 
       <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
-        <Link to="/shop" search={(p) => ({ ...p, category: undefined, page: undefined })} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium ${!search.category ? "bg-primary text-primary-foreground" : "border border-border bg-card"}`}>
+        <Link to="/shop" search={(p) => ({ ...p, category: undefined, page: undefined })} className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold sm:text-sm ${!search.category ? "bg-accent text-accent-foreground" : "bg-card text-foreground hover:bg-secondary"}`}>
           Semua
         </Link>
         {cats.map((c) => (
-          <Link key={c.id} to="/shop" search={(p) => ({ ...p, category: c.id, page: undefined })} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium ${search.category === c.id ? "bg-primary text-primary-foreground" : "border border-border bg-card"}`}>
+          <Link
+            key={c.id}
+            to="/shop"
+            search={(p) => ({ ...p, category: c.id, page: undefined })}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold sm:text-sm ${search.category === c.id ? "bg-accent text-accent-foreground" : "bg-card text-foreground hover:bg-secondary"}`}
+          >
+            <CategoryLineIcon name={c.name} slug={c.slug} className="h-3.5 w-3.5 shrink-0" />
             {c.name}
           </Link>
         ))}

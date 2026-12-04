@@ -13,9 +13,12 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as CartRouteImport } from './routes/cart'
+import { Route as MgmtRouteImport } from './routes/mgmt'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
+import { Route as CheckoutPaymentRouteImport } from './routes/checkout.payment'
+import { Route as CheckoutSuccessRouteImport } from './routes/checkout.success'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -38,6 +41,11 @@ const CartRoute = CartRouteImport.update({
   path: '/cart',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MgmtRoute = MgmtRouteImport.update({
+  id: '/mgmt',
+  path: '/mgmt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShopRoute = ShopRouteImport.update({
   id: '/shop',
   path: '/shop',
@@ -53,6 +61,16 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   path: '/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CheckoutPaymentRoute = CheckoutPaymentRouteImport.update({
+  id: '/checkout/payment',
+  path: '/checkout/payment',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutSuccessRoute = CheckoutSuccessRouteImport.update({
+  id: '/checkout/success',
+  path: '/checkout/success',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProductSlugRoute = ProductSlugRouteImport.update({
   id: '/product/$slug',
   path: '/product/$slug',
@@ -64,8 +82,11 @@ export interface FileRoutesByFullPath {
   '/$slug': typeof SlugRoute
   '/account': typeof AccountRoute
   '/cart': typeof CartRoute
+  '/mgmt': typeof MgmtRoute
   '/shop': typeof ShopRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/checkout/payment': typeof CheckoutPaymentRoute
+  '/checkout/success': typeof CheckoutSuccessRoute
   '/product/$slug': typeof ProductSlugRoute
   '/blog/': typeof BlogIndexRoute
 }
@@ -74,8 +95,11 @@ export interface FileRoutesByTo {
   '/$slug': typeof SlugRoute
   '/account': typeof AccountRoute
   '/cart': typeof CartRoute
+  '/mgmt': typeof MgmtRoute
   '/shop': typeof ShopRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/checkout/payment': typeof CheckoutPaymentRoute
+  '/checkout/success': typeof CheckoutSuccessRoute
   '/product/$slug': typeof ProductSlugRoute
   '/blog': typeof BlogIndexRoute
 }
@@ -85,8 +109,11 @@ export interface FileRoutesById {
   '/$slug': typeof SlugRoute
   '/account': typeof AccountRoute
   '/cart': typeof CartRoute
+  '/mgmt': typeof MgmtRoute
   '/shop': typeof ShopRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/checkout/payment': typeof CheckoutPaymentRoute
+  '/checkout/success': typeof CheckoutSuccessRoute
   '/product/$slug': typeof ProductSlugRoute
   '/blog/': typeof BlogIndexRoute
 }
@@ -97,8 +124,11 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/account'
     | '/cart'
+    | '/mgmt'
     | '/shop'
     | '/blog/$slug'
+    | '/checkout/payment'
+    | '/checkout/success'
     | '/product/$slug'
     | '/blog/'
   fileRoutesByTo: FileRoutesByTo
@@ -107,8 +137,11 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/account'
     | '/cart'
+    | '/mgmt'
     | '/shop'
     | '/blog/$slug'
+    | '/checkout/payment'
+    | '/checkout/success'
     | '/product/$slug'
     | '/blog'
   id:
@@ -117,8 +150,11 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/account'
     | '/cart'
+    | '/mgmt'
     | '/shop'
     | '/blog/$slug'
+    | '/checkout/payment'
+    | '/checkout/success'
     | '/product/$slug'
     | '/blog/'
   fileRoutesById: FileRoutesById
@@ -128,8 +164,11 @@ export interface RootRouteChildren {
   SlugRoute: typeof SlugRoute
   AccountRoute: typeof AccountRoute
   CartRoute: typeof CartRoute
+  MgmtRoute: typeof MgmtRoute
   ShopRoute: typeof ShopRoute
   BlogSlugRoute: typeof BlogSlugRoute
+  CheckoutPaymentRoute: typeof CheckoutPaymentRoute
+  CheckoutSuccessRoute: typeof CheckoutSuccessRoute
   ProductSlugRoute: typeof ProductSlugRoute
   BlogIndexRoute: typeof BlogIndexRoute
 }
@@ -164,6 +203,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mgmt': {
+      id: '/mgmt'
+      path: '/mgmt'
+      fullPath: '/mgmt'
+      preLoaderRoute: typeof MgmtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/shop': {
       id: '/shop'
       path: '/shop'
@@ -185,6 +231,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/checkout/payment': {
+      id: '/checkout/payment'
+      path: '/checkout/payment'
+      fullPath: '/checkout/payment'
+      preLoaderRoute: typeof CheckoutPaymentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout/success': {
+      id: '/checkout/success'
+      path: '/checkout/success'
+      fullPath: '/checkout/success'
+      preLoaderRoute: typeof CheckoutSuccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/product/$slug': {
       id: '/product/$slug'
       path: '/product/$slug'
@@ -200,8 +260,11 @@ const rootRouteChildren: RootRouteChildren = {
   SlugRoute: SlugRoute,
   AccountRoute: AccountRoute,
   CartRoute: CartRoute,
+  MgmtRoute: MgmtRoute,
   ShopRoute: ShopRoute,
   BlogSlugRoute: BlogSlugRoute,
+  CheckoutPaymentRoute: CheckoutPaymentRoute,
+  CheckoutSuccessRoute: CheckoutSuccessRoute,
   ProductSlugRoute: ProductSlugRoute,
   BlogIndexRoute: BlogIndexRoute,
 }
