@@ -22,7 +22,12 @@ export function MobileNav() {
   const wish = useWishlist();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const close = () => setOpen(null);
+  const togglePanel = (panel: Exclude<Panel, null>) => setOpen((curr) => (curr === panel ? null : panel));
   const count = cartCount(items);
+
+  // Full-width top-down off-canvas taking 85% screen height without ever overlapping the bottom floating nav
+  const mobileTopSheetClass =
+    "z-40 flex h-[min(85dvh,calc(100dvh-5.5rem))] w-full max-w-none flex-col overflow-hidden";
 
   const pillBase =
     "relative flex h-11 items-center justify-center gap-1.5 rounded-full transition-all duration-200";
@@ -33,9 +38,17 @@ export function MobileNav() {
 
   return (
     <>
+      {open !== null && (
+        <div
+          aria-hidden="true"
+          onClick={close}
+          className="fixed inset-0 z-30 bg-black/45 backdrop-blur-[2px] md:hidden"
+        />
+      )}
+
       <nav
         aria-label="Navigasi bawah"
-        className="fixed inset-x-4 bottom-3 z-50 mx-auto flex max-w-md items-center justify-between rounded-full bg-primary p-1.5 shadow-card md:hidden"
+        className="fixed inset-x-4 bottom-3 z-[60] mx-auto flex max-w-md items-center justify-between rounded-full bg-primary p-1.5 shadow-card md:hidden"
         style={{ marginBottom: "env(safe-area-inset-bottom)" }}
       >
         <Link
@@ -51,7 +64,8 @@ export function MobileNav() {
           type="button"
           className={`${pillBase} ${pillStyle(open === "categories")}`}
           aria-label="Kategori"
-          onClick={() => setOpen("categories")}
+          aria-expanded={open === "categories"}
+          onClick={() => togglePanel("categories")}
         >
           <LayoutGrid className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
           {open === "categories" && <span className="text-xs font-bold">Kategori</span>}
@@ -60,7 +74,8 @@ export function MobileNav() {
           type="button"
           className={`${pillBase} ${pillStyle(open === "cart")}`}
           aria-label="Keranjang"
-          onClick={() => setOpen("cart")}
+          aria-expanded={open === "cart"}
+          onClick={() => togglePanel("cart")}
         >
           <ShoppingBag className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
           {open === "cart" && <span className="text-xs font-bold">Cart</span>}
@@ -70,7 +85,8 @@ export function MobileNav() {
           type="button"
           className={`${pillBase} ${pillStyle(open === "wishlist")}`}
           aria-label="Wishlist"
-          onClick={() => setOpen("wishlist")}
+          aria-expanded={open === "wishlist"}
+          onClick={() => togglePanel("wishlist")}
         >
           <Heart className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
           {open === "wishlist" && <span className="text-xs font-bold">Favorit</span>}
@@ -80,7 +96,8 @@ export function MobileNav() {
           type="button"
           className={`${pillBase} ${pillStyle(open === "voucher")}`}
           aria-label="Voucher"
-          onClick={() => setOpen("voucher")}
+          aria-expanded={open === "voucher"}
+          onClick={() => togglePanel("voucher")}
         >
           <TicketPercent className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
           {open === "voucher" && <span className="text-xs font-bold">Promo</span>}
@@ -89,29 +106,30 @@ export function MobileNav() {
           type="button"
           className={`${pillBase} ${pillStyle(open === "account")}`}
           aria-label="Akun"
-          onClick={() => setOpen("account")}
+          aria-expanded={open === "account"}
+          onClick={() => togglePanel("account")}
         >
           <User className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
           {open === "account" && <span className="text-xs font-bold">Akun</span>}
         </button>
       </nav>
 
-      <Sheet open={open === "categories"} onOpenChange={(o) => !o && close()}>
-        <SheetContent side="left" className="flex w-[85vw] max-w-sm flex-col">
+      <Sheet modal={false} open={open === "categories"} onOpenChange={(o) => !o && close()}>
+        <SheetContent side="top" overlayClassName="hidden" className={mobileTopSheetClass}>
           <SheetHeader><SheetTitle>Kategori Produk</SheetTitle></SheetHeader>
           <CategoryList onPick={close} />
         </SheetContent>
       </Sheet>
 
-      <Sheet open={open === "voucher"} onOpenChange={(o) => !o && close()}>
-        <SheetContent side="left" className="flex w-[85vw] max-w-sm flex-col">
+      <Sheet modal={false} open={open === "voucher"} onOpenChange={(o) => !o && close()}>
+        <SheetContent side="top" overlayClassName="hidden" className={mobileTopSheetClass}>
           <SheetHeader><SheetTitle>Voucher Aktif</SheetTitle></SheetHeader>
           <VoucherList />
         </SheetContent>
       </Sheet>
 
-      <Sheet open={open === "wishlist"} onOpenChange={(o) => !o && close()}>
-        <SheetContent side="left" className="flex w-[85vw] max-w-sm flex-col">
+      <Sheet modal={false} open={open === "wishlist"} onOpenChange={(o) => !o && close()}>
+        <SheetContent side="top" overlayClassName="hidden" className={mobileTopSheetClass}>
           <SheetHeader><SheetTitle>Wishlist ({wish.length})</SheetTitle></SheetHeader>
           <div className="-mx-2 flex-1 overflow-y-auto px-2">
             {!wish.length && <Empty text="Belum ada produk favorit. Ketuk ikon hati pada produk." />}
@@ -133,23 +151,36 @@ export function MobileNav() {
         </SheetContent>
       </Sheet>
 
-      <Sheet open={open === "cart"} onOpenChange={(o) => !o && close()}>
-        <SheetContent side="right" className="flex w-[85vw] max-w-sm flex-col">
+      <Sheet modal={false} open={open === "cart"} onOpenChange={(o) => !o && close()}>
+        <SheetContent side="top" overlayClassName="hidden" className={mobileTopSheetClass}>
           <SheetHeader><SheetTitle>Keranjang ({count})</SheetTitle></SheetHeader>
           <div className="-mx-2 flex-1 overflow-y-auto px-2">
             {!items.length && <Empty text="Keranjang masih kosong." />}
             <ul className="space-y-3">
               {items.map((i) => (
-                <li key={i.key} className="flex gap-3 rounded-xl border border-border p-2">
+                <li key={i.key} className="flex gap-3 rounded-xl border border-border p-2.5">
                   <Thumb src={i.image} alt={i.name} />
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-sm font-semibold">{i.name}</p>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="line-clamp-2 text-sm font-semibold">{i.name}</p>
+                      <button
+                        type="button"
+                        aria-label={`Hapus ${i.name} dari keranjang`}
+                        onClick={() => {
+                          cart.setQty(i.key, 0);
+                          toast.success("Produk dihapus dari keranjang");
+                        }}
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
                     {i.variantLabel && <p className="truncate text-xs text-muted-foreground">{i.variantLabel}</p>}
                     <p className="text-sm font-bold">{formatPrice(i.price)}</p>
-                    <div className="mt-1 flex items-center gap-2">
-                      <button aria-label="Kurangi" onClick={() => cart.setQty(i.key, i.quantity - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border"><Minus className="h-3 w-3" /></button>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <button type="button" aria-label="Kurangi" onClick={() => cart.setQty(i.key, i.quantity - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border"><Minus className="h-3 w-3" /></button>
                       <span className="w-6 text-center text-sm font-semibold">{i.quantity}</span>
-                      <button aria-label="Tambah" onClick={() => cart.setQty(i.key, i.quantity + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border"><Plus className="h-3 w-3" /></button>
+                      <button type="button" aria-label="Tambah" onClick={() => cart.setQty(i.key, i.quantity + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border"><Plus className="h-3 w-3" /></button>
                     </div>
                   </div>
                 </li>
@@ -159,7 +190,7 @@ export function MobileNav() {
           {items.length > 0 && (
             <div className="space-y-3 border-t border-border pt-4">
               <div className="flex justify-between text-sm"><span>Subtotal</span><span className="font-bold">{formatPrice(cartSubtotal(items))}</span></div>
-              <Link to="/cart" onClick={close} className="flex h-12 w-full items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+              <Link to="/cart" onClick={close} className="btn-store flex w-full items-center justify-center bg-primary text-sm font-bold text-primary-foreground">
                 Checkout
               </Link>
             </div>
@@ -167,11 +198,11 @@ export function MobileNav() {
         </SheetContent>
       </Sheet>
 
-      <Sheet open={open === "account"} onOpenChange={(o) => !o && close()}>
-        <SheetContent side="right" className="flex w-[85vw] max-w-sm flex-col">
+      <Sheet modal={false} open={open === "account"} onOpenChange={(o) => !o && close()}>
+        <SheetContent side="top" overlayClassName="hidden" className={mobileTopSheetClass}>
           <SheetHeader><SheetTitle>Akun</SheetTitle></SheetHeader>
           <AccountPanel onClose={close} />
-          <p className="mt-auto text-xs text-muted-foreground">{siteConfig.name} — {siteConfig.tagline}</p>
+          <p className="mt-auto text-xs text-muted-foreground">{siteConfig.name} | {siteConfig.tagline}</p>
         </SheetContent>
       </Sheet>
     </>
@@ -182,24 +213,39 @@ function CategoryList({ onPick }: { onPick: () => void }) {
   const { data, isLoading } = useQuery(categoriesQuery());
   if (isLoading) return <p className="text-sm text-muted-foreground">Memuat…</p>;
   return (
-    <ul className="-mx-2 flex-1 space-y-1 overflow-y-auto px-2">
+    <ul className="-mx-2 flex-1 divide-y divide-border/75 overflow-y-auto px-2 pb-4">
       <li>
-        <Link to="/shop" onClick={onPick} className="flex items-center justify-between rounded-xl px-3 py-3 text-sm font-semibold hover:bg-secondary">
+        <Link
+          to="/shop"
+          onClick={onPick}
+          className="flex items-center justify-between px-3 py-3.5 text-sm font-semibold transition-colors hover:bg-secondary/60"
+        >
           Semua produk
         </Link>
       </li>
       {(data ?? []).map((c) => (
         <li key={c.id}>
-          <Link to="/shop" search={{ category: c.id }} onClick={onPick} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-secondary">
+          <Link
+            to="/shop"
+            search={{ category: c.id }}
+            onClick={onPick}
+            className="flex items-center gap-3 px-3 py-3 text-sm font-medium transition-colors hover:bg-secondary/60"
+          >
             {c.image ? (
-              <img src={c.image} alt="" className="h-8 w-8 shrink-0 rounded-md bg-secondary object-contain" loading="lazy" />
+              <img
+                src={c.image}
+                alt=""
+                width={36}
+                height={36}
+                className="h-9 w-9 shrink-0 rounded-full bg-secondary object-cover"
+                loading="lazy"
+              />
             ) : (
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-secondary/60 text-foreground">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground">
                 <CategoryLineIcon name={c.name} slug={c.slug} className="h-4 w-4" />
               </span>
             )}
             <span className="min-w-0 flex-1 truncate">{c.name}</span>
-            <span className="shrink-0 text-xs text-muted-foreground">{c.count}</span>
           </Link>
         </li>
       ))}

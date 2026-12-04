@@ -513,7 +513,7 @@ function AdminDashboardPage() {
 
       {/* Mobile Navigation Drawer */}
       <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-        <SheetContent side="left" className="flex w-[85vw] max-w-xs flex-col">
+        <SheetContent side="top" className="flex h-[85dvh] w-full max-w-none flex-col overflow-hidden">
           <SheetHeader>
             <SheetTitle>{siteConfig.name} Admin</SheetTitle>
           </SheetHeader>

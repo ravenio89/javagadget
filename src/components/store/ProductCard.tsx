@@ -1,10 +1,30 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Check, Heart, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
+import { siteConfig } from "@/config/site.config";
 import type { Product } from "@/lib/types";
 import { cart, useCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
+import { useStorefrontSettings } from "@/lib/storefront-settings";
 import { discountPercent, useWishlist, wishlist } from "@/lib/wishlist";
+
+function WhatsAppIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21" />
+      <path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1" />
+    </svg>
+  );
+}
 
 export function Price({ price, regular, onSale }: { price: number; regular?: number; onSale?: boolean }) {
   if (!price) return <span className="text-xs font-medium text-muted-foreground">Hubungi kami</span>;
@@ -12,7 +32,7 @@ export function Price({ price, regular, onSale }: { price: number; regular?: num
     <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
       <span className="font-display text-sm font-bold text-foreground sm:text-[15px]">{formatPrice(price)}</span>
       {onSale && regular && regular > price && (
-        <span className="text-[11px] text-muted-foreground line-through">{formatPrice(regular)}</span>
+        <span className="text-[10px] font-medium text-sale line-through sm:text-[11px]">{formatPrice(regular)}</span>
       )}
     </span>
   );
@@ -22,6 +42,7 @@ export function ProductCard({ product, priority }: { product: Product; priority?
   const wish = useWishlist();
   const cartItems = useCart();
   const navigate = useNavigate();
+  const settings = useStorefrontSettings();
 
   const liked = wish.some((w) => w.id === product.id);
   const inCart = cartItems.some((i) => i.productId === product.id);
@@ -49,6 +70,30 @@ export function ProductCard({ product, priority }: { product: Product; priority?
     toast.success(`${product.name} ditambahkan ke keranjang`);
   }
 
+  function onWhatsAppClick(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    const phone = (settings.general.footer.whatsapp || siteConfig.whatsapp || "").replace(/\D/g, "");
+    const origin =
+      typeof window !== "undefined" && window.location?.origin
+        ? window.location.origin
+        : siteConfig.siteUrl;
+    const productUrl = `${origin}/product/${product.slug}`;
+    const storeName = settings.general.header.logoText || siteConfig.name;
+    const lines = [
+      `Halo ${storeName}, saya ingin menanyakan ketersediaan produk berikut:`,
+      "",
+      `Judul: ${product.name}`,
+      `URL Produk: ${productUrl}`,
+      ...(product.image ? [`Gambar: ${product.image}`] : []),
+    ];
+    const encoded = encodeURIComponent(lines.join("\n"));
+    const waUrl = phone
+      ? `https://wa.me/${phone}?text=${encoded}`
+      : `https://api.whatsapp.com/send?text=${encoded}`;
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+  }
+
   return (
     <Link
       to="/product/$slug"
@@ -64,7 +109,7 @@ export function ProductCard({ product, priority }: { product: Product; priority?
             decoding="async"
             width={400}
             height={400}
-            className={`h-full w-full object-contain p-3 transition-transform duration-300 group-hover:scale-105 sm:p-4 ${
+            className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${
               !product.inStock ? "opacity-50" : ""
             }`}
           />
@@ -115,23 +160,34 @@ export function ProductCard({ product, priority }: { product: Product; priority?
           <span className="truncate text-[11px] font-medium text-muted-foreground">
             {category || (product.inStock ? "Tersedia" : "Stok habis")}
           </span>
-          <button
-            type="button"
-            disabled={!product.inStock}
-            onClick={onQuickCartClick}
-            aria-label={canQuickAdd ? `Tambah ${product.name} ke keranjang` : `Pilih varian ${product.name}`}
-            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors disabled:opacity-40 ${
-              inCart
-                ? "bg-accent text-accent-foreground"
-                : "bg-secondary text-foreground hover:bg-accent hover:text-accent-foreground"
-            }`}
-          >
-            {inCart ? (
-              <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-            ) : (
-              <ShoppingCart className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            )}
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onWhatsAppClick}
+              aria-label={`Tanya ketersediaan ${product.name} via WhatsApp`}
+              title="Tanya ketersediaan via WhatsApp"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-success transition-colors hover:bg-success hover:text-white"
+            >
+              <WhatsAppIcon className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              disabled={!product.inStock}
+              onClick={onQuickCartClick}
+              aria-label={canQuickAdd ? `Tambah ${product.name} ke keranjang` : `Pilih varian ${product.name}`}
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors disabled:opacity-40 ${
+                inCart
+                  ? "bg-accent text-accent-foreground"
+                  : "bg-secondary text-foreground hover:bg-accent hover:text-accent-foreground"
+              }`}
+            >
+              {inCart ? (
+                <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+              ) : (
+                <ShoppingCart className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
+          </div>
         </div>
       </div>
     </Link>
