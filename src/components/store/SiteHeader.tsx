@@ -71,7 +71,7 @@ export function SiteHeader() {
 
   return (
     <header
-      className={`${header.sticky ? "sticky top-0" : "relative"} z-40 border-b border-white/10 bg-primary/92 text-primary-foreground backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-primary/82`}
+      className={`${header.sticky ? "sticky top-0" : "relative"} z-40 rounded-b-[28px] border-b border-white/10 bg-primary/[0.97] text-primary-foreground shadow-[0_10px_28px_-14px_rgba(13,14,12,0.55)] backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-primary/[0.93] sm:rounded-b-[32px]`}
     >
       {header.announcementEnabled && header.announcementText && (
         <div className="border-b border-white/10 bg-white/[0.06] px-4 py-2 text-center text-xs font-medium text-primary-foreground/90">
@@ -218,7 +218,7 @@ export function SiteHeader() {
 
         {/* Mobile Search + Filter Row */}
         {header.showSearchLink && (
-          <form onSubmit={onSearchSubmit} className="flex items-center gap-2 pb-3 md:hidden">
+          <form onSubmit={onSearchSubmit} className="flex items-center gap-2 pb-4 md:hidden">
             <div className="relative flex-1">
               <Search
                 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-primary-foreground/60"
