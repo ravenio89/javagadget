@@ -1,15 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
 import { Heart } from "lucide-react";
 import { toast } from "sonner";
 import { siteConfig } from "@/config/site.config";
-import { productQuery } from "@/lib/queries";
+import { productQuery, productsQuery } from "@/lib/queries";
 import { cart } from "@/lib/cart";
 import { stripHtml } from "@/lib/format";
 import { useWishlist, wishlist } from "@/lib/wishlist";
 import { useStorefrontSettings } from "@/lib/storefront-settings";
-import { Price } from "@/components/store/ProductCard";
+import { Price, ProductCard } from "@/components/store/ProductCard";
 import { SmartProductImage } from "@/components/store/SmartProductImage";
 import { StatusBlock } from "@/components/store/PostCard";
 
@@ -32,7 +32,22 @@ function WhatsAppIcon({ className = "h-5 w-5" }: { className?: string }) {
 }
 
 export const Route = createFileRoute("/product/$slug")({
-  loader: ({ context: { queryClient }, params }) => queryClient.ensureQueryData(productQuery(params.slug)),
+  loader: async ({ context: { queryClient }, params }) => {
+    const data = await queryClient.ensureQueryData(productQuery(params.slug));
+    const primaryCategoryId = data?.product.categories[0]?.id;
+    await queryClient
+      .ensureQueryData(
+        productsQuery({
+          page: 1,
+          perPage: 6,
+          category: primaryCategoryId,
+          orderby: "popularity",
+          order: "desc",
+        }),
+      )
+      .catch(() => undefined);
+    return data;
+  },
   head: ({ loaderData }) => {
     if (!loaderData)
       return { meta: [{ title: `Produk | ${siteConfig.name}` }, { name: "robots", content: "noindex" }] };
@@ -93,6 +108,57 @@ function ProductPage() {
   const [qty, setQty] = useState(1);
   const [picked, setPicked] = useState<Record<string, string>>({});
 
+  useEffect(() => {
+    setImgIdx(0);
+    setQty(1);
+    setPicked({});
+  }, [product.id]);
+
+  const primaryCategoryId = product.categories[0]?.id;
+  const { data: sameCategoryData, isLoading: loadingRelated } = useQuery(
+    productsQuery({
+      page: 1,
+      perPage: 6,
+      category: primaryCategoryId,
+      orderby: "popularity",
+      order: "desc",
+    }),
+  );
+
+  const sameCategoryItems = useMemo(
+    () => (sameCategoryData?.items ?? []).filter((item) => item.id !== product.id),
+    [sameCategoryData, product.id],
+  );
+
+  const needsFallbackRelated = Boolean(primaryCategoryId) && !loadingRelated && sameCategoryItems.length < 4;
+  const { data: fallbackRelatedData } = useQuery({
+    ...productsQuery({
+      page: 1,
+      perPage: 6,
+      orderby: "popularity",
+      order: "desc",
+    }),
+    enabled: needsFallbackRelated,
+  });
+
+  const relatedProducts = useMemo(() => {
+    const seen = new Set<number>([product.id]);
+    const list = [];
+    for (const item of sameCategoryItems) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      list.push(item);
+      if (list.length >= 4) return list;
+    }
+    for (const item of fallbackRelatedData?.items ?? []) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      list.push(item);
+      if (list.length >= 4) return list;
+    }
+    return list;
+  }, [product.id, sameCategoryItems, fallbackRelatedData]);
+
   const variation = useMemo(() => {
     if (!product.attributes.length) return null;
     if (product.attributes.some((a) => !picked[a.name])) return null;
@@ -146,8 +212,9 @@ function ProductPage() {
   const isSideGallery = ps.galleryLayout === "side" && images.length > 1;
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 md:grid-cols-2 md:gap-10 md:py-10">
-      <div className={isSideGallery ? "flex flex-col-reverse gap-3 md:flex-row" : ""}>
+    <div className="mx-auto max-w-7xl px-4 py-8 md:py-10">
+      <div className="grid gap-8 md:grid-cols-2 md:gap-10">
+        <div className={isSideGallery ? "flex flex-col-reverse gap-3 md:flex-row" : ""}>
         {images.length > 1 && isSideGallery && (
           <div className="flex gap-2 overflow-x-auto md:flex-col md:overflow-y-auto">
             {images.slice(0, 8).map((src, i) => (
@@ -319,6 +386,36 @@ function ProductPage() {
           </div>
         )}
       </div>
+      </div>
+
+      {(loadingRelated || relatedProducts.length > 0) && (
+        <section aria-label="Produk serupa" className="mt-14 border-t border-border pt-10">
+          <div className="mb-5 flex items-center justify-between gap-4">
+            <h2 className="font-display text-lg font-bold text-foreground sm:text-xl md:text-2xl">Produk Serupa</h2>
+            <Link
+              to="/shop"
+              search={primaryCategoryId ? { category: primaryCategoryId } : {}}
+              className="text-xs font-semibold text-muted-foreground hover:text-foreground sm:text-sm"
+            >
+              Lihat semua
+            </Link>
+          </div>
+
+          {loadingRelated && relatedProducts.length === 0 ? (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="aspect-[4/5] rounded-[22px] border border-border bg-secondary/50" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              {relatedProducts.map((item) => (
+                <ProductCard key={item.id} product={item} />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }
