@@ -10,6 +10,7 @@ import { stripHtml } from "@/lib/format";
 import { useWishlist, wishlist } from "@/lib/wishlist";
 import { useStorefrontSettings } from "@/lib/storefront-settings";
 import { Price } from "@/components/store/ProductCard";
+import { SmartProductImage } from "@/components/store/SmartProductImage";
 import { StatusBlock } from "@/components/store/PostCard";
 
 function WhatsAppIcon({ className = "h-5 w-5" }: { className?: string }) {
@@ -166,15 +167,16 @@ function ProductPage() {
         )}
 
         <div className="flex-1">
-          <div className="aspect-square overflow-hidden rounded-2xl border border-border bg-card">
+          <div className="aspect-square overflow-hidden rounded-2xl border border-border bg-white">
             {images[imgIdx] && (
-              <img
+              <SmartProductImage
                 src={images[imgIdx]}
                 alt={product.name}
                 width={800}
                 height={800}
-                className="h-full w-full object-contain p-4 sm:p-6"
-                fetchPriority="high"
+                priority
+                highResFit="contain"
+                lowResMaxPx={260}
               />
             )}
           </div>

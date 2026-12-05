@@ -7,6 +7,7 @@ import { cart, useCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import { useStorefrontSettings } from "@/lib/storefront-settings";
 import { discountPercent, useWishlist, wishlist } from "@/lib/wishlist";
+import { SmartProductImage } from "@/components/store/SmartProductImage";
 
 function WhatsAppIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -98,20 +99,20 @@ export function ProductCard({ product, priority }: { product: Product; priority?
     <Link
       to="/product/$slug"
       params={{ slug: product.slug }}
-      className="group relative flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-border/60 bg-card p-2.5 transition-all hover:border-foreground/25 hover:shadow-card sm:p-3"
+      className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[22px] border border-border/60 bg-card p-2.5 transition-all hover:border-foreground/25 hover:shadow-card sm:p-3"
     >
-      <div className="relative aspect-square overflow-hidden rounded-[16px] bg-secondary/70">
+      <div className="relative aspect-square overflow-hidden rounded-[16px] bg-white">
         {product.image && (
-          <img
+          <SmartProductImage
             src={product.image}
             alt={product.name}
-            loading={priority ? "eager" : "lazy"}
-            decoding="async"
             width={400}
             height={400}
-            className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${
-              !product.inStock ? "opacity-50" : ""
-            }`}
+            priority={Boolean(priority)}
+            highResFit="cover"
+            hoverClassName="group-hover:scale-105"
+            dimmed={!product.inStock}
+            lowResMaxPx={204}
           />
         )}
 
@@ -157,7 +158,7 @@ export function ProductCard({ product, priority }: { product: Product; priority?
         <Price price={product.price} regular={product.regularPrice} onSale={product.onSale} />
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-          <span className="truncate text-[11px] font-medium text-muted-foreground">
+          <span className="min-w-0 truncate text-[11px] font-medium text-muted-foreground">
             {category || (product.inStock ? "Tersedia" : "Stok habis")}
           </span>
           <div className="flex shrink-0 items-center gap-1.5">

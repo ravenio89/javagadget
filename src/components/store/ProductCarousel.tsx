@@ -22,12 +22,12 @@ export function carouselToProductQuery(config: ProductCarouselConfig): ProductQu
 
 function slideBasisClass(visibleDesktop: ProductCarouselConfig["visibleDesktop"]): string {
   if (visibleDesktop === "3") {
-    return "flex-[0_0_52%] sm:flex-[0_0_42%] md:flex-[0_0_33.333%]";
+    return "flex-[0_0_50%] sm:flex-[0_0_50%] md:flex-[0_0_33.3333%]";
   }
   if (visibleDesktop === "5") {
-    return "flex-[0_0_52%] sm:flex-[0_0_36%] md:flex-[0_0_25%] lg:flex-[0_0_20%]";
+    return "flex-[0_0_50%] sm:flex-[0_0_33.3333%] md:flex-[0_0_25%] lg:flex-[0_0_20%]";
   }
-  return "flex-[0_0_52%] sm:flex-[0_0_38%] md:flex-[0_0_33.333%] lg:flex-[0_0_25%]";
+  return "flex-[0_0_50%] sm:flex-[0_0_33.3333%] lg:flex-[0_0_25%]";
 }
 
 export function ProductCarousel({
@@ -191,7 +191,7 @@ export function ProductCarousel({
 
       {products.length > 0 && (
         <>
-          <div ref={emblaRef} className="overflow-hidden">
+          <div ref={emblaRef} className="-mx-1 overflow-hidden px-1 py-1">
             <div className="-ml-3 flex sm:-ml-4">
               {products.map((product, idx) => (
                 <div key={product.id} className={`min-w-0 pl-3 sm:pl-4 ${basisCls}`}>

@@ -1,3 +1,4 @@
+import { pickBestProductImages, upgradeWpImageUrl } from "./image-quality";
 import type { Category, Coupon, OrderSummary, Post, Product, Variation } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -10,7 +11,7 @@ function minorToMajor(value: any, minorUnit: number): number {
 }
 
 export function mapProduct(p: any): Product {
-  const images: string[] = (p.images ?? []).map((i: any) => i.src);
+  const images: string[] = pickBestProductImages((p.images ?? []).map((i: any) => String(i.src ?? "")));
   return {
     id: p.id,
     name: p.name,
@@ -34,7 +35,7 @@ export function mapProduct(p: any): Product {
 
 /** Maps a WooCommerce Store API v1 (/wp-json/wc/store/v1/products) product to DTO. */
 export function mapStoreApiProduct(p: any): Product {
-  const images: string[] = (p.images ?? []).map((i: any) => i.src).filter(Boolean);
+  const images: string[] = pickBestProductImages((p.images ?? []).map((i: any) => String(i.src ?? "")));
   const minor = Number(p.prices?.currency_minor_unit ?? 0);
   const price = minorToMajor(p.prices?.price, minor);
   const regularPrice = minorToMajor(p.prices?.regular_price || p.prices?.price, minor);
@@ -70,7 +71,7 @@ export function mapVariation(v: any): Variation {
     id: v.id,
     price: num(v.price),
     inStock: v.stock_status !== "outofstock",
-    image: v.image?.src ?? null,
+    image: v.image?.src ? upgradeWpImageUrl(String(v.image.src)) : null,
     attributes: (v.attributes ?? []).map((a: any) => ({ name: a.name, option: a.option })),
   };
 }

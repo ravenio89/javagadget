@@ -1,9 +1,13 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import useEmblaCarousel from "embla-carousel-react";
 import {
   AppWindow,
   BatteryCharging,
   Cable,
   Camera,
+  ChevronLeft,
+  ChevronRight,
   Cpu,
   Droplet,
   Gamepad2,
@@ -264,83 +268,198 @@ export function CategoryLineIcon({
   return <Icon className={className} strokeWidth={1.5} aria-hidden="true" />;
 }
 
+export function chunkCategories<T>(items: T[], perSlide = 4): T[][] {
+  if (perSlide <= 0 || items.length === 0) return [];
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += perSlide) {
+    chunks.push(items.slice(i, i + perSlide));
+  }
+  return chunks;
+}
+
+function CategoryCard({ cat, compact = false }: { cat: Category; compact?: boolean }) {
+  const visual = resolveCategoryVisual(cat.name, cat.slug);
+  const Icon = visual.Icon;
+  return (
+    <Link
+      to="/shop"
+      search={{ category: cat.id }}
+      className={`group relative flex items-center overflow-hidden rounded-[20px] border border-border/60 bg-card transition-all hover:border-foreground/30 hover:shadow-card ${
+        compact ? "min-h-[78px] gap-2.5 p-3" : "min-h-22 gap-3 p-3.5"
+      }`}
+    >
+      {/* Seamless background tint + matched category visual faded smoothly into card surface */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: `linear-gradient(125deg, transparent 35%, ${visual.tint} 100%)`,
+        }}
+      />
+      {cat.image ? (
+        <img
+          src={cat.image}
+          alt=""
+          width={200}
+          height={120}
+          loading="lazy"
+          className="pointer-events-none absolute inset-y-0 right-0 h-full w-3/5 object-cover opacity-20 transition-opacity group-hover:opacity-30"
+          style={{
+            maskImage: "linear-gradient(to left, rgba(0,0,0,0.9), transparent)",
+            WebkitMaskImage: "linear-gradient(to left, rgba(0,0,0,0.9), transparent)",
+          }}
+        />
+      ) : (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 text-foreground/[0.11] transition-colors group-hover:text-foreground/[0.18]"
+          style={{
+            maskImage: "linear-gradient(to left, rgba(0,0,0,0.95) 20%, transparent 82%)",
+            WebkitMaskImage: "linear-gradient(to left, rgba(0,0,0,0.95) 20%, transparent 82%)",
+          }}
+        >
+          <CategoryBackdropSvg visualKey={visual.key} />
+        </div>
+      )}
+
+      <span
+        className={`relative z-10 inline-flex shrink-0 items-center justify-center rounded-full border border-border/70 bg-background/95 text-foreground transition-colors group-hover:border-accent group-hover:bg-accent group-hover:text-accent-foreground ${
+          compact ? "h-10 w-10" : "h-12 w-12"
+        }`}
+      >
+        <Icon className={compact ? "h-4 w-4" : "h-5 w-5"} strokeWidth={1.5} aria-hidden="true" />
+      </span>
+
+      <span className="relative z-10 min-w-0 flex-1">
+        <span
+          className={`line-clamp-2 block font-semibold leading-snug text-foreground ${
+            compact ? "text-xs" : "text-sm"
+          }`}
+        >
+          {cat.name}
+        </span>
+        <span className={`mt-0.5 block text-muted-foreground ${compact ? "text-[11px]" : "text-xs"}`}>
+          {cat.count} produk
+        </span>
+      </span>
+    </Link>
+  );
+}
+
 export function CategoryShowcase({
   categories,
-  maxItems = 14,
+  maxItems = 16,
 }: {
   categories: Category[];
   maxItems?: number;
 }) {
-  const visible = categories.slice(0, maxItems);
+  const visible = useMemo(() => categories.slice(0, maxItems), [categories, maxItems]);
+  const mobileSlides = useMemo(() => chunkCategories(visible, 4), [visible]);
+
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    align: "start",
+    dragFree: false,
+    containScroll: "trimSnaps",
+  });
+
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [snapCount, setSnapCount] = useState(mobileSlides.length);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(mobileSlides.length > 1);
+
+  const syncState = useCallback(() => {
+    if (!emblaApi) return;
+    setSelectedIndex(emblaApi.selectedScrollSnap());
+    setSnapCount(emblaApi.scrollSnapList().length);
+    setCanPrev(emblaApi.canScrollPrev());
+    setCanNext(emblaApi.canScrollNext());
+  }, [emblaApi]);
+
+  useEffect(() => {
+    if (!emblaApi) return undefined;
+    syncState();
+    emblaApi.on("select", syncState);
+    emblaApi.on("reInit", syncState);
+    return () => {
+      emblaApi.off("select", syncState);
+      emblaApi.off("reInit", syncState);
+    };
+  }, [emblaApi, syncState]);
+
   if (!visible.length) return null;
 
   return (
     <section aria-label="Kategori produk" className="mx-auto max-w-7xl px-4 pt-10">
       <div className="mb-4 flex items-center justify-between gap-4">
         <h2 className="font-display text-lg font-bold text-foreground sm:text-xl">Kategori Produk</h2>
-        <Link to="/shop" className="text-xs font-semibold text-muted-foreground hover:text-foreground sm:text-sm">
-          Lihat semua
-        </Link>
+        <div className="flex items-center gap-2">
+          {mobileSlides.length > 1 && (
+            <div className="flex items-center gap-1.5 sm:hidden">
+              <button
+                type="button"
+                aria-label="Slide kategori sebelumnya"
+                disabled={!canPrev}
+                onClick={() => emblaApi?.scrollPrev()}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border/70 bg-card text-foreground transition-colors hover:bg-secondary disabled:opacity-35"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Slide kategori berikutnya"
+                disabled={!canNext}
+                onClick={() => emblaApi?.scrollNext()}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border/70 bg-card text-foreground transition-colors hover:bg-secondary disabled:opacity-35"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+          <Link to="/shop" className="text-xs font-semibold text-muted-foreground hover:text-foreground sm:text-sm">
+            Lihat semua
+          </Link>
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {visible.map((cat) => {
-          const visual = resolveCategoryVisual(cat.name, cat.slug);
-          const Icon = visual.Icon;
-          return (
-            <Link
-              key={cat.id}
-              to="/shop"
-              search={{ category: cat.id }}
-              className="group relative flex min-h-22 items-center gap-3 overflow-hidden rounded-[20px] border border-border/60 bg-card p-3.5 transition-all hover:border-foreground/30 hover:shadow-card"
-            >
-              {/* Seamless background tint + matched category visual faded smoothly into card surface */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background: `linear-gradient(125deg, transparent 35%, ${visual.tint} 100%)`,
-                }}
-              />
-              {cat.image ? (
-                <img
-                  src={cat.image}
-                  alt=""
-                  width={200}
-                  height={120}
-                  loading="lazy"
-                  className="pointer-events-none absolute inset-y-0 right-0 h-full w-3/5 object-cover opacity-20 transition-opacity group-hover:opacity-30"
-                  style={{
-                    maskImage: "linear-gradient(to left, rgba(0,0,0,0.9), transparent)",
-                    WebkitMaskImage: "linear-gradient(to left, rgba(0,0,0,0.9), transparent)",
-                  }}
-                />
-              ) : (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 text-foreground/[0.11] transition-colors group-hover:text-foreground/[0.18]"
-                  style={{
-                    maskImage: "linear-gradient(to left, rgba(0,0,0,0.95) 20%, transparent 82%)",
-                    WebkitMaskImage: "linear-gradient(to left, rgba(0,0,0,0.95) 20%, transparent 82%)",
-                  }}
-                >
-                  <CategoryBackdropSvg visualKey={visual.key} />
+      {/* Mobile: 2 columns x 2 rows slideable carousel */}
+      <div className="sm:hidden" aria-roledescription="carousel" aria-label="Slider kategori produk">
+        <div ref={emblaRef} className="-mx-1 overflow-hidden px-1 py-1">
+          <div className="-ml-3 flex">
+            {mobileSlides.map((slideCats, slideIdx) => (
+              <div key={slideIdx} className="min-w-0 flex-[0_0_100%] pl-3">
+                <div className="grid grid-cols-2 grid-rows-2 gap-2.5">
+                  {slideCats.map((cat) => (
+                    <CategoryCard key={cat.id} cat={cat} compact />
+                  ))}
                 </div>
-              )}
+              </div>
+            ))}
+          </div>
+        </div>
 
-              <span className="relative z-10 inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background/95 text-foreground transition-colors group-hover:border-accent group-hover:bg-accent group-hover:text-accent-foreground">
-                <Icon className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
-              </span>
+        {snapCount > 1 && (
+          <div className="mt-3.5 flex justify-center gap-1.5">
+            {Array.from({ length: snapCount }).map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                aria-label={`Halaman kategori ${idx + 1}`}
+                aria-pressed={idx === selectedIndex}
+                onClick={() => emblaApi?.scrollTo(idx)}
+                className={`h-2 rounded-full transition-all ${
+                  idx === selectedIndex ? "w-6 bg-primary" : "w-2 bg-border hover:bg-muted-foreground"
+                }`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
 
-              <span className="relative z-10 min-w-0 flex-1">
-                <span className="line-clamp-2 block text-sm font-semibold leading-snug text-foreground">
-                  {cat.name}
-                </span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">{cat.count} produk</span>
-              </span>
-            </Link>
-          );
-        })}
+      {/* Tablet & Desktop: responsive multi-column grid */}
+      <div className="hidden gap-3 sm:grid sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        {visible.map((cat) => (
+          <CategoryCard key={cat.id} cat={cat} />
+        ))}
       </div>
     </section>
   );

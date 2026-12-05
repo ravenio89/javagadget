@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchBiteshipRates, getOriginPostalCode, mapBiteshipPricing } from "./biteship.server";
 import { getStoreBaseUrl, hasWooCredentials, rawStoreFetch } from "./gateway.server";
+import { isLowResImageUrl, pickBestProductImages, upgradeWpImageUrl } from "./image-quality";
 import {
   isCouponActive,
   mapCategory,
@@ -299,5 +300,29 @@ describe("biteship.server shipping integration", () => {
     expect(res.zoneLabel).toBe("Jabodetabek, Jawa Barat & Banten");
     expect(res.methods.length).toBeGreaterThan(0);
     expect(res.methods[0]?.cost).toBe(34000); // Rp 17.000/kg * 2 kg (SiCepat HALU)
+  });
+});
+
+describe("image-quality helpers", () => {
+  it("detects 200x200 imported thumbnails and promotes higher-resolution gallery images", () => {
+    const tiny =
+      "https://store.javagadget.com/wp-content/uploads/2026/11/abc.jpgtplv-aphluv4xwc-resize-jpeg_200_0.webp";
+    const hd = "https://store.javagadget.com/wp-content/uploads/2026/11/D-LINK-DWR-932C-4G-1.jpeg";
+    expect(isLowResImageUrl(tiny)).toBe(true);
+    expect(isLowResImageUrl(hd)).toBe(false);
+    expect(pickBestProductImages([tiny, hd])).toEqual([hd, tiny]);
+  });
+
+  it("strips standard WordPress small resize suffixes without breaking literal filenames", () => {
+    expect(
+      upgradeWpImageUrl("https://store.javagadget.com/wp-content/uploads/2026/11/router-300x300.jpg"),
+    ).toBe("https://store.javagadget.com/wp-content/uploads/2026/11/router.jpg");
+    expect(
+      upgradeWpImageUrl(
+        "https://store.javagadget.com/wp-content/uploads/2026/11/abc.jpgtplv-aphluv4xwc-resize-jpeg_200_0.webp",
+      ),
+    ).toBe(
+      "https://store.javagadget.com/wp-content/uploads/2026/11/abc.jpgtplv-aphluv4xwc-resize-jpeg_200_0.webp",
+    );
   });
 });

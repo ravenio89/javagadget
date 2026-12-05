@@ -48,7 +48,7 @@ function Home() {
     <>
       <HeroSlider />
 
-      <CategoryShowcase categories={cats} maxItems={15} />
+      <CategoryShowcase categories={cats} maxItems={16} />
 
       <ProductCarousel config={settings.carousels.latest} priorityFirst />
       <ProductCarousel config={settings.carousels.trending} />

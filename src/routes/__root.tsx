@@ -88,6 +88,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: ({ loaderData }) => {
     const settings = loaderData ?? getDefaultStorefrontSettings();
     const seo = settings.general.seo;
+    const headerThemeColor = settings.appearance.general.colors.primary || "#0d0e0c";
     const gtmId = /^GTM-[A-Z0-9]+$/i.test(seo.gtmId) ? seo.gtmId : "";
     const gaId = /^(G|UA)-[A-Z0-9-]+$/i.test(seo.gaMeasurementId) ? seo.gaMeasurementId : "";
 
@@ -111,6 +112,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+        { name: "theme-color", content: headerThemeColor },
+        { name: "msapplication-navbutton-color", content: headerThemeColor },
+        { name: "msapplication-TileColor", content: headerThemeColor },
+        { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
         { title: seo.metaTitle || siteConfig.name },
         { name: "description", content: seo.metaDescription || siteConfig.description },
         { property: "og:site_name", content: settings.general.header.logoText || siteConfig.name },
@@ -184,6 +189,12 @@ function RootInner({
   useEffect(() => {
     const styleEl = document.getElementById("storefront-theme");
     if (styleEl) styleEl.textContent = buildThemeStyleCss(settings);
+
+    const headerColor = settings.appearance.general.colors.primary || "#0d0e0c";
+    for (const metaName of ["theme-color", "msapplication-navbutton-color", "msapplication-TileColor"]) {
+      const meta = document.querySelector<HTMLMetaElement>(`meta[name="${metaName}"]`);
+      if (meta) meta.content = headerColor;
+    }
   }, [settings]);
 
   return (
